@@ -26,6 +26,9 @@ module.exports = defineConfig({
     backendUrl: process.env.MEDUSA_BACKEND_URL,
   },
   modules: [
+    {
+      resolve: "./src/modules/marketplace",
+    },
     // Redis-backed caching, event bus, workflow engine, and distributed locking.
     // Falls back to Medusa's in-memory defaults (single-process only, fine for a
     // laptop with no Redis running) when REDIS_URL isn't set.

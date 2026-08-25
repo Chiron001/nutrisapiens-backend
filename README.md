@@ -114,12 +114,47 @@ duplicate the Railway service — one with `MEDUSA_WORKER_MODE=server` (API
 only), one with `MEDUSA_WORKER_MODE=worker` (background jobs only) — both
 pointing at the same Postgres and Redis.
 
+## Vendor registration (Phase 1.5)
+
+A custom `marketplace` module (`src/modules/marketplace`) adds `Vendor` and
+`VendorAdmin` data models, linked to products, orders, and stock locations
+via module links (`src/links/vendor-*.ts`), plus a `vendor` auth actor type
+alongside Medusa's built-in `user`/`customer` types. Registering a vendor is
+a two-step flow:
+
+```bash
+# 1. Register an auth identity, get a registration JWT
+curl -X POST http://localhost:9000/auth/vendor/emailpass/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"vendor@example.com","password":"..."}'
+# -> { "token": "<registration JWT>" }
+
+# 2. Create the vendor + vendor admin, authenticated with that JWT
+curl -X POST http://localhost:9000/vendors \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <registration JWT>" \
+  -d '{"name":"Acme Goods","handle":"acme-goods","admin":{"email":"vendor@example.com"}}'
+
+# 3. Log in as the vendor going forward
+curl -X POST http://localhost:9000/auth/vendor/emailpass \
+  -H "Content-Type: application/json" \
+  -d '{"email":"vendor@example.com","password":"..."}'
+```
+
+Every `/vendors/*` route requires a valid `vendor` bearer/session token
+(`src/api/middlewares.ts`). Per-vendor scoping of product/order/inventory
+routes (so a vendor only ever sees their own data) lands in Phase 2–3 as
+those resources are built on top of this foundation.
+
 ## What's implemented so far
 
-- Phase 1 (project scaffolding): done — this document reflects the current
-  state. Product catalog, inventory/fulfillment, customers/discounts/orders,
-  admin API/webhooks, and the marketplace/vendor layer are planned in later
-  phases and not yet built.
+- **Phase 1 (project scaffolding)**: done.
+- **Phase 1.5 (marketplace foundation)**: done — vendor/vendor-admin data
+  model, vendor auth actor type, vendor registration API, and module links
+  to products/orders/stock locations. See above.
+- Product catalog, inventory/fulfillment, customers/discounts/orders, admin
+  API/webhooks, and Stripe Connect payouts are planned in later phases and
+  not yet built.
 
 A running summary of what's implemented vs. what needs a custom module vs.
 what Medusa doesn't support out of the box will be added as later phases
